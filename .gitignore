@@ -1,0 +1,7 @@
+target/
+*.iml
+.idea/
+.claude/
+*.class
+*.jar
+*.modl

@@ -1,0 +1,77 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+    <title>Starlink OPC UA Driver</title>
+</head>
+<body>
+<h1>Starlink OPC UA Driver</h1>
+<p>This module connects to a Starlink Dishy terminal via gRPC and exposes status and diagnostics data through Ignition's OPC UA server.</p>
+
+<h2>Configuration</h2>
+<h3>Connection</h3>
+<ul>
+    <li><strong>Hostname/IP</strong> - The IP address of the Starlink Dishy (default: 192.168.100.1)</li>
+    <li><strong>Port</strong> - The gRPC port (default: 9200)</li>
+    <li><strong>Poll Rate</strong> - How often to poll the dish for data, in seconds (default: 5)</li>
+</ul>
+<h3>Schema</h3>
+<ul>
+    <li><strong>Custom Descriptor File Path</strong> - Optional. Absolute path to a custom <code>starlink-descriptors.bin</code> file
+        on the gateway server. If left empty, the module uses the bundled descriptor file. Use this to update the schema
+        after a Starlink firmware update without recompiling the module.</li>
+</ul>
+
+<h2>OPC UA Tag Structure</h2>
+<p>Tags are organized under two top-level folders based on the gRPC response types:</p>
+<h3>DishGetStatus</h3>
+<ul>
+    <li><strong>DeviceInfo</strong> - Device identification (ID, hardware version, software version, boot count, etc.)</li>
+    <li><strong>DeviceState</strong> - Uptime and UTC offset</li>
+    <li><strong>Alerts</strong> - Alert flags (thermal throttle, motors stuck, obstruction, slow ethernet, heating, etc.)</li>
+    <li><strong>ObstructionStats</strong> - Obstruction fraction, duration, and validity</li>
+    <li><strong>GpsStats</strong> - GPS validity and satellite count</li>
+    <li><strong>AlignmentStats</strong> - Boresight azimuth/elevation, tilt angle, actuator state</li>
+    <li><strong>ReadyStates</strong> - Subsystem ready flags (SCP, L1L2, RF, AAP, etc.)</li>
+    <li><strong>SoftwareUpdateStats</strong> - Update state and progress</li>
+    <li><strong>Outage</strong> - Current outage information</li>
+    <li>Scalar fields: downlink/uplink throughput, pop ping latency/drop rate, ethernet speed, mobility class,
+        SNR status, stow requested, disablement code, and more</li>
+</ul>
+<h3>DishGetDiagnostics</h3>
+<ul>
+    <li><strong>Alerts</strong> - Diagnostic alert flags</li>
+    <li><strong>Location</strong> - GPS coordinates, altitude, and uncertainty</li>
+    <li><strong>AlignmentStats</strong> - Boresight azimuth/elevation angles</li>
+    <li>Scalar fields: hardware/software version, hardware self-test result, UTC offset, disablement code</li>
+</ul>
+
+<h2>Starlink Utility Tool</h2>
+<p>The <code>starlink-util.jar</code> companion tool connects directly to the Dishy via gRPC reflection
+    and can be used to:</p>
+<ul>
+    <li>Test connectivity to the Dishy</li>
+    <li>Dump the proto schema in human-readable format</li>
+    <li>Generate a binary descriptor file for use with the module</li>
+</ul>
+<h3>Usage</h3>
+<pre>
+java -jar starlink-util.jar [options]
+
+Options:
+  --host, -h &lt;host&gt;       Dishy hostname/IP (default: 192.168.100.1)
+  --port, -p &lt;port&gt;       Dishy gRPC port (default: 9200)
+  --api, -a &lt;type&gt;        API to test: enterprise, consumer, or both (default: both)
+  --dump-proto             Dump the proto schema in human-readable format
+  --dump-descriptors       Dump binary FileDescriptorSet to file
+  --descriptor-out, -o     Output file for --dump-descriptors (default: starlink-descriptors.bin)
+  --help                   Show help
+</pre>
+<h3>Updating the Schema After Firmware Update</h3>
+<ol>
+    <li>Run: <code>java -jar starlink-util.jar --dump-descriptors -o starlink-descriptors.bin</code></li>
+    <li>Copy <code>starlink-descriptors.bin</code> to the Ignition gateway server</li>
+    <li>Set the <strong>Custom Descriptor File Path</strong> in the device configuration to the file location</li>
+    <li>Restart the device connection</li>
+</ol>
+</body>
+</html>
